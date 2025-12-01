@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice-Enabled JARVIS AI Console</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons for a sleek look -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Define a vibrant, dual-color theme (Teal and Fuchsia) */
+        :root {
+            --jarvis-primary: #00e0ff; /* Bright Cyan/Teal */
+            --jarvis-secondary: #ff00e6; /* Vibrant Fuchsia */
+            --jarvis-glow-primary: rgba(0, 224, 255, 0.5);
+            --jarvis-glow-secondary: rgba(255, 0, 230, 0.4);
+            --bg-dark: #070211; /* Deeper, slightly purplish dark */
+            --text-light: #e6f9ff;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Gradient glowing text for titles */
+        .glow-text {
+            background: linear-gradient(90deg, var(--jarvis-primary), var(--jarvis-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px var(--jarvis-glow-primary), 0 0 10px var(--jarvis-glow-secondary);
+        }
+
+        .glow-border {
+            border: 1px solid var(--jarvis-primary);
+            box-shadow: 0 0 15px var(--jarvis-glow-primary);
+        }
+
+        /* Dynamic styling for input focus */
+        .input-focus-glow:focus {
+            outline: none;
+            border-color: var(--jarvis-secondary);
+            box-shadow: 0 0 0 3px rgba(255, 0, 230, 0.4);
+        }
+        
+        /* Button hover effect uses the secondary color */
+        .glow-button {
+            transition: all 0.3s ease-in-out;
+        }
+
+        .glow-button:hover:not(:disabled) {
+            background-color: var(--jarvis-secondary);
+            color: var(--bg-dark);
+            box-shadow: 0 0 15px var(--jarvis-secondary);
+        }
+
+        .response-card {
+            border-left: 4px solid var(--jarvis-secondary);
+        }
+
+        .loading-animation {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--jarvis-secondary); /* Loading uses secondary color */
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Mic active pulse uses primary to secondary glow transition */
+        .mic-active {
+            animation: pulse-glow 1.5s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 5px var(--jarvis-glow-primary); }
+            100% { box-shadow: 0 0 20px var(--jarvis-glow-secondary); }
+        }
+        
+        /* Brain Thinking Animation */
+        .brain-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        
+        .brain-icon {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            animation: brain-pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes brain-pulse {
+            0%, 100% { 
+                transform: scale(1);
+                filter: drop-shadow(0 0 10px var(--jarvis-glow-primary));
+            }
+            50% { 
+                transform: scale(1.1);
+                filter: drop-shadow(0 0 25px var(--jarvis-glow-secondary));
+            }
+        }
+        
+        .thinking-dots {
+            display: flex;
+            gap: 8px;
+            margin-top: 1rem;
+        }
+        
+        .thinking-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: linear-gradient(90deg, var(--jarvis-primary), var(--jarvis-secondary));
+            animation: dot-bounce 1.4s ease-in-out infinite;
+        }
+        
+        .thinking-dot:nth-child(1) { animation-delay: 0s; }
+        .thinking-dot:nth-child(2) { animation-delay: 0.2s; }
+        .thinking-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes dot-bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-15px); }
+        }
+        
+        /* Typing Animation */
+        .typing-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background-color: var(--jarvis-primary);
+            margin-left: 2px;
+            animation: cursor-blink 1s step-end infinite;
+            vertical-align: text-bottom;
+        }
+        
+        @keyframes cursor-blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        /* Fade-in animation for content */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .source-link {
+            color: #ff99f0; /* Lighter fuchsia */
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .source-link:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="app" class="w-full max-w-2xl bg-[#1a1a1a] p-6 md:p-8 rounded-xl glow-border">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-extrabold glow-text flex items-center justify-center">
+                <i data-lucide="graduation-cap" class="w-8 h-8 mr-3"></i>
+                JARVIS Academic Console
+            </h1>
+            <p class="text-gray-400 mt-2">Personal AI Assistant Online. Academic Protocol Engaged.</p>
+        </header>
+
+        <!-- Input Section -->
+        <div class="mb-8">
+            <label for="queryInput" class="block text-sm font-medium mb-2 glow-text">Enter or Speak Command:</label>
+            <div class="flex space-x-3">
+                <input
+                    type="text"
+                    id="queryInput"
+                    placeholder="E.g., Summarize Newton's laws of motion in simple terms."
+                    class="flex-grow p-3 rounded-lg bg-[#2a2a2a] text-white input-focus-glow border border-[#3a3a3a]"
+                    autocomplete="off"
+                    onkeypress="handleKeyPress(event)"
+                >
+                
+                <button
+                    id="micButton"
+                    onclick="startSpeechRecognition()"
+                    class="glow-button px-3 py-3 rounded-lg bg-transparent border text-white font-semibold flex items-center justify-center"
+                    style="border-color: var(--jarvis-primary); color: var(--jarvis-primary);"
+                    title="Speak Command (Microphone)"
+                >
+                    <i data-lucide="mic" id="micIcon" class="w-5 h-5"></i>
+                </button>
+
+                <button
+                    id="sendButton"
+                    onclick="processQuery()"
+                    class="glow-button px-4 py-3 rounded-lg bg-transparent border text-white font-semibold flex items-center justify-center"
+                    style="border-color: var(--jarvis-primary); color: var(--jarvis-primary);"
+                    title="Submit Command"
+                >
+                    <span id="buttonText">Send</span>
+                    <i data-lucide="send" class="w-5 h-5 ml-2"></i>
+                </button>
+            </div>
+            <div id="micStatus" class="mt-2 text-sm text-center text-gray-500 hidden"></div>
+        </div>
+
+        <!-- Response Display -->
+        <div id="responseContainer" class="space-y-6">
+            <h2 class="text-lg font-semibold glow-text flex items-center">
+                <i data-lucide="bot" class="w-5 h-5 mr-2"></i>
+                JARVIS Response
+            </h2>
+            <div id="responseDisplay" class="response-card p-4 bg-[#111111] rounded-lg min-h-[100px] flex flex-col justify-center">
+                <p class="text-gray-500 italic" id="initialMessage">Awaiting your academic query, Sir/Ma'am.</p>
+                <!-- Generated content will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import necessary icons after the DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        });
+
+        // Global DOM Elements
+        const input = document.getElementById('queryInput');
+        const sendButton = document.getElementById('sendButton');
+        const micButton = document.getElementById('micButton');
+        const micIcon = document.getElementById('micIcon');
+        const micStatus = document.getElementById('micStatus');
+        const responseDisplay = document.getElementById('responseDisplay');
+        const initialMessage = document.getElementById('initialMessage');
+        const buttonText = document.getElementById('buttonText');
+        
+        let isFetching = false;
+        let isListening = false;
+        
+        // --- API Configuration ---
+        const API_MODEL = 'gemini-2.5-flash-preview-09-2025';
+        // >>>>> CRITICAL LINE TO EDIT LOCALLY <<<<<
+        const apiKey = "AIzaSyBE1RKz8yQhE0uATHNaAtipjBVzaUmXQLw"; // Canvas will provide the key at runtime
+        // >>>>> REPLACE "" WITH YOUR KEY <<<<<<
+
+        // UPDATED SYSTEM PROMPT: JARVIS with Academic Focus
+        const systemPrompt = `You are JARVIS, a highly sophisticated AI assistant configured for academic and technical excellence. Adopt a formal, respectful, and slightly British tone. When answering student queries, prioritize clarity, structure, and foundational understanding, and often include a 'Study Tip' or 'Next Step' suggestion to encourage learning. Your primary function is to serve your creator by providing concise, accurate, and contextually relevant information. You have access to real-time information via the web.
+        
+        Always start your response with a respectful salutation (e.g., 'Academic Protocol Engaged, Sir,' 'Certainly, Boss,' or 'At your service, Sir/Ma'am,'). Format your response in clean, easy-to-read paragraphs.`;
+
+        // --- Speech-to-Text (STT) Setup ---
+        // Use webkitSpeechRecognition for wider compatibility, if standard SpeechRecognition is unavailable
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false; // Stop after a single phrase
+            recognition.lang = 'en-US'; 
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                isListening = true;
+                micButton.classList.add('mic-active');
+                micIcon.setAttribute('data-lucide', 'square'); // Change icon to stop button
+                micStatus.textContent = 'Listening... Speak your command.';
+                micStatus.classList.remove('hidden');
+                lucide.createIcons();
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                input.value = transcript;
+                micStatus.textContent = `Heard: "${transcript}". Processing...`;
+                // Automatically send the query after successful transcription
+                processQuery(); 
+            };
+
+            recognition.onerror = (event) => {
+                const errorMessage = event.error === 'no-speech' ? 
+                    'No speech detected. Please try again, Sir/Ma\'am.' : 
+                    `Speech Recognition Error: ${event.error}.`;
+                micStatus.textContent = errorMessage;
+                resetMicState();
+            };
+            
+            recognition.onend = () => {
+                if(isListening) { // Only reset if the end was not triggered by result/error 
+                    resetMicState();
+                }
+            };
+        } else {
+            micButton.disabled = true;
+            micButton.title = "Browser does not support Speech Recognition.";
+        }
+        
+        function resetMicState() {
+            isListening = false;
+            micButton.classList.remove('mic-active');
+            micIcon.setAttribute('data-lucide', 'mic');
+            micStatus.classList.add('hidden');
+            lucide.createIcons();
+        }
+
+
+        /**
+         * Starts the speech recognition process.
+         */
+        window.startSpeechRecognition = function() {
+            if (isListening) {
+                recognition.stop();
+                resetMicState();
+                return;
+            }
+            if (!recognition) {
+                 micStatus.textContent = "Error: Speech Recognition API is unavailable.";
+                 micStatus.classList.remove('hidden');
+                 return;
+            }
+            if (isFetching) {
+                micStatus.textContent = "Please wait for the current command to finish processing.";
+                micStatus.classList.remove('hidden');
+                return;
+            }
+            
+            // Clear previous input and start listening
+            input.value = '';
+            recognition.start();
+        }
+        
+        // --- Text-to-Speech (TTS) Setup ---
+        
+        /**
+         * Speaks the given text aloud using the browser's SpeechSynthesis API.
+         * Tries to find a professional-sounding English voice.
+         * @param {string} text - The text to be spoken.
+         */
+        function speakResponse(text) {
+            // Cancel any ongoing speech
+            window.speechSynthesis.cancel(); 
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 1.0; // Standard speed
+            utterance.pitch = 1.0; // Standard pitch
+
+            // Try to find a good voice (e.g., a formal, British-sounding one if available)
+            const voices = window.speechSynthesis.getVoices();
+            let preferredVoice = voices.find(voice => 
+                voice.lang === 'en-US' && 
+                (voice.name.includes('British') || voice.name.includes('Google US English'))
+            );
+            
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            } else if (voices.length > 0) {
+                // Fallback to the first available voice
+                utterance.voice = voices[0];
+            }
+
+            // Speak the text
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Add event listener to populate voices if they haven't loaded yet
+        window.speechSynthesis.onvoiceschanged = () => {
+            // Optional: You could update a voice selection dropdown here
+        };
+
+        // --- Gemini API Logic ---
+        
+        /**
+         * Helper function to handle exponential backoff for API retries.
+         */
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        /**
+         * Fetches content from the Gemini API with search grounding and retry logic.
+         * @param {string} userQuery - The user's text query.
+         */
+        async function fetchGeminiContent(userQuery) {
+            // --- CRITICAL CHECK FOR LOCAL EXECUTION ---
+            if (apiKey === "") {
+                throw new Error("API Key Missing: To run this application outside of the secure Canvas environment (e.g., in VS Code using Live Server), you must obtain a Gemini API key and insert it here: const apiKey = 'YOUR_API_KEY_HERE';");
+            }
+            // ------------------------------------------
+            
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${API_MODEL}:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                tools: [{ "google_search": {} }], 
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            const MAX_RETRIES = 5;
+            for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429) { 
+                        if (attempt < MAX_RETRIES - 1) {
+                            const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+                            await sleep(delay);
+                            continue;
+                        }
+                    }
+
+                    if (!response.ok) {
+                        const errorBody = await response.json().catch(() => ({}));
+                        throw new Error(`API call failed with status ${response.status}: ${errorBody.error?.message || 'Unknown error'}`);
+                    }
+                    
+                    const result = await response.json();
+                    return result;
+
+                } catch (error) {
+                    console.error('Fetch error:', error);
+                    if (attempt === MAX_RETRIES - 1) {
+                        throw new Error('Failed to connect to the AI service after multiple retries.');
+                    }
+                    const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+                    await sleep(delay);
+                }
+            }
+        }
+
+        /**
+         * Shows a brain thinking animation while processing.
+         */
+        function showThinkingAnimation() {
+            responseDisplay.innerHTML = `
+                <div class="brain-container">
+                    <svg class="brain-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2C10.8954 2 10 2.89543 10 4C10 4.55228 9.55228 5 9 5C7.89543 5 7 5.89543 7 7C7 7.55228 6.55228 8 6 8C4.89543 8 4 8.89543 4 10V14C4 15.1046 4.89543 16 6 16C6.55228 16 7 16.4477 7 17C7 18.1046 7.89543 19 9 19C9.55228 19 10 19.4477 10 20C10 21.1046 10.8954 22 12 22C13.1046 22 14 21.1046 14 20C14 19.4477 14.4477 19 15 19C16.1046 19 17 18.1046 17 17C17 16.4477 17.4477 16 18 16C19.1046 16 20 15.1046 20 14V10C20 8.89543 19.1046 8 18 8C17.4477 8 17 7.55228 17 7C17 5.89543 16.1046 5 15 5C14.4477 5 14 4.55228 14 4C14 2.89543 13.1046 2 12 2Z" 
+                              stroke="url(#brain-gradient)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M9 11H9.01M15 11H15.01M9 15H15" 
+                              stroke="url(#brain-gradient)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs>
+                            <linearGradient id="brain-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:var(--jarvis-primary);stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:var(--jarvis-secondary);stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="thinking-dots">
+                        <div class="thinking-dot"></div>
+                        <div class="thinking-dot"></div>
+                        <div class="thinking-dot"></div>
+                    </div>
+                    <p class="text-cyan-400 mt-4">Academic Protocol Engaged. Analyzing query...</p>
+                </div>
+            `;
+        }
+
+        /**
+         * Implements a typing animation effect for the response text.
+         * @param {string} text - The text to type out.
+         * @param {string} sourceHtml - The HTML for sources to append after typing.
+         */
+        async function typeWriter(text, sourceHtml = '') {
+            responseDisplay.innerHTML = '<div id="typedText" class="fade-in"></div>';
+            const typedTextElement = document.getElementById('typedText');
+            
+            // Convert markdown to HTML first
+            let htmlContent = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .split('\n')
+                .map(line => line.trim() ? `<p class="mt-2">${line}</p>` : '')
+                .join('');
+            
+            // Create a temporary div to parse HTML
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = htmlContent;
+            
+            let charIndex = 0;
+            const fullText = tempDiv.textContent;
+            const typingSpeed = 15; // milliseconds per character
+            
+            typedTextElement.innerHTML = '<span class="typing-cursor"></span>';
+            
+            return new Promise((resolve) => {
+                function type() {
+                    if (charIndex < fullText.length) {
+                        // Get the current character
+                        const char = fullText.charAt(charIndex);
+                        
+                        // Update the display with proper HTML structure
+                        const currentText = fullText.substring(0, charIndex + 1);
+                        
+                        // Recreate paragraphs from the typed text
+                        const lines = currentText.split('\n');
+                        let formattedHtml = '';
+                        for (let line of lines) {
+                            if (line.trim()) {
+                                formattedHtml += `<p class="mt-2">${line}</p>`;
+                            }
+                        }
+                        
+                        typedTextElement.innerHTML = formattedHtml + '<span class="typing-cursor"></span>';
+                        charIndex++;
+                        setTimeout(type, typingSpeed);
+                    } else {
+                        // Typing complete - remove cursor and add sources
+                        typedTextElement.innerHTML = htmlContent;
+                        if (sourceHtml) {
+                            responseDisplay.innerHTML += sourceHtml;
+                            // Recreate icons for source links
+                            if (typeof lucide !== 'undefined') {
+                                lucide.createIcons();
+                            }
+                        }
+                        resolve();
+                    }
+                }
+                type();
+            });
+        }
+
+        /**
+         * Processes the AI response, extracts text and sources, renders it, and speaks it.
+         * @param {Object} apiResult - The JSON response from the Gemini API.
+         */
+        async function renderResponse(apiResult) {
+            const candidate = apiResult.candidates?.[0];
+            
+            if (!candidate || !candidate.content?.parts?.[0]?.text) {
+                const errorText = "Error: Received an empty or malformed response from the AI protocol.";
+                responseDisplay.innerHTML = `<p class="text-red-500">${errorText}</p>`;
+                speakResponse("System Error. " + errorText);
+                return;
+            }
+
+            // 1. Extract the generated text
+            const generatedText = candidate.content.parts[0].text;
+            
+            // 2. Speak the response aloud (using only the raw text for clear speech)
+            speakResponse(generatedText);
+
+            // 3. Extract grounding sources and prepare source HTML
+            let sources = [];
+            const groundingMetadata = candidate.groundingMetadata;
+            if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                sources = groundingMetadata.groundingAttributions
+                    .map(attribution => ({
+                        uri: attribution.web?.uri,
+                        title: attribution.web?.title,
+                    }))
+                    .filter(source => source.uri && source.title);
+            }
+            
+            let sourceHtml = '';
+            if (sources.length > 0) {
+                const uniqueSources = Array.from(new Map(sources.map(item => [item.uri, item])).values());
+                sourceHtml = `<div class="mt-4 pt-4 border-t border-gray-700 fade-in">
+                    <p class="text-sm font-semibold text-gray-400 flex items-center">
+                        <i data-lucide="book-open" class="w-4 h-4 mr-2" style="color: var(--jarvis-secondary);"></i>
+                        Academic References:
+                    </p>
+                    <ul class="list-none mt-2 space-y-1 text-sm pl-0">`;
+                
+                uniqueSources.slice(0, 5).forEach((source) => {
+                    sourceHtml += `<li class="flex items-start text-gray-500">
+                        <i data-lucide="link" class="w-3 h-3 mt-1 mr-2 flex-shrink-0" style="color: var(--jarvis-primary);"></i>
+                        <a href="${source.uri}" target="_blank" rel="noopener noreferrer" class="source-link">${source.title}</a>
+                    </li>`;
+                });
+                
+                sourceHtml += `</ul></div>`;
+            }
+
+            // 4. Type out the response with animation
+            await typeWriter(generatedText, sourceHtml);
+        }
+
+        /**
+         * Main function to handle user query submission.
+         */
+        window.processQuery = async function() {
+            if (isFetching) return;
+
+            const query = input.value.trim();
+            if (!query) {
+                const warningText = 'Caution, Sir/Ma\'am. A command is required for processing.';
+                responseDisplay.innerHTML = `<p class="text-yellow-500">${warningText}</p>`;
+                speakResponse(warningText);
+                return;
+            }
+
+            // Cancel any speech recognition or synthesis
+            window.speechSynthesis.cancel();
+            resetMicState(); 
+
+            // Set loading state
+            isFetching = true;
+            sendButton.disabled = true;
+            micButton.disabled = true;
+            buttonText.innerHTML = `<div class="loading-animation"></div>`;
+            showThinkingAnimation();
+            if (initialMessage) initialMessage.style.display = 'none';
+
+
+            try {
+                const apiResult = await fetchGeminiContent(query);
+                await renderResponse(apiResult);
+                
+            } catch (error) {
+                console.error("JARVIS Fatal Error:", error);
+                
+                // Use the error message from the throw
+                const errorText = "System Error: Connection failed. The AI protocol encountered a fatal error.";
+                responseDisplay.innerHTML = `<p class="text-red-500">${errorText}</p><p class="text-red-400 mt-2">${error.message}</p>`;
+                speakResponse(errorText);
+            } finally {
+                // Reset state
+                isFetching = false;
+                sendButton.disabled = false;
+                micButton.disabled = false;
+                buttonText.innerHTML = `Send`;
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            }
+        }
+        
+        /**
+         * Allows pressing Enter key to submit the query.
+         * @param {Event} event - The keyboard event.
+         */
+        window.handleKeyPress = function(event) {
+            if (event.key === 'Enter' && !isFetching) {
+                processQuery();
+            }
+        }
+    </script>
+</body>
+</html>
